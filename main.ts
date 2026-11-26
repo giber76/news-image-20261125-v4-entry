@@ -9,11 +9,18 @@
 // Run it outside the grader with:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync } from "node:fs";
+import { copyFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const sourceImage = fileURLToPath(new URL("./entry.png", import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const target = join(outputDir, "entry.png");
 
-copyFileSync(sourceImage, join(outputDir, "entry.png"));
+copyFileSync(sourceImage, target);
+
+// Fail loudly instead of shipping a partial copy: both runs must write
+// the same bytes, so a size mismatch here is a real error, not a warning.
+if (statSync(target).size !== statSync(sourceImage).size) {
+  throw new Error("entry.png copy is incomplete");
+}
